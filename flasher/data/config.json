@@ -1,0 +1,15 @@
+{
+    "deviceId": "test-sensor",
+    "plantName": "sensor",
+    "wifi": {
+        "ssid": "Totalplay-DAB3",
+        "password": "DAB37262MJxzGW5n"
+    },
+    "mqtt": {
+        "server": "18.224.40.233"
+    },
+    "sensor": {
+        "dry": 2500,
+        "wet": 650
+    }
+}

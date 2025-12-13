@@ -1,0 +1,15 @@
+{
+  "deviceId": "demo from cli",
+  "plantName": "plant 1",
+  "wifi": {
+    "ssid": "Totalplay-DAB3",
+    "password": "DAB37262MJxzGW5n"
+  },
+  "mqtt": {
+    "server": "192.168.100.24"
+  },
+  "sensor": {
+    "dry": 636,
+    "wet": 265
+  }
+}
