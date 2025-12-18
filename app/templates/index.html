@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Dashboard Plantas</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.1/socket.io.min.js"></script>
+<style>
+/* ----------------- RESET ----------------- */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+    font-family: 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: #121212;
+    color: #fff;
+    min-height: 100vh;
+    padding: 0;
+}
+
+/* ----------------- HEADER ----------------- */
+header {
+    width: 100%;
+    background: linear-gradient(90deg, #1f1f1f, #2c2c2c);
+    padding: 20px 40px;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.5);
+    display: flex;
+    align-items: center;
+}
+
+header h1 {
+    font-size: 2rem;
+    letter-spacing: 1px;
+    color: #00cfff;
+}
+
+/* ----------------- CONTENEDOR PRINCIPAL ----------------- */
+main {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start; /* empezar desde la izquierda */
+    padding: 30px 40px;
+}
+
+#plants-container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 30px;
+    justify-content: flex-start; /* alinear a la izquierda */
+    width: 100%;
+}
+
+/* ----------------- CARD PLANTA ----------------- */
+.plant {
+    width: 160px;  /* más grande */
+    height: 250px; /* más alto */
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 20px;
+    backdrop-filter: blur(15px);
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 8px 25px rgba(0,0,0,0.5);
+    transition: transform 0.3s, box-shadow 0.3s, border-color 0.5s;
+}
+
+.plant:hover {
+    transform: translateY(-5px) scale(1.05);
+    box-shadow: 0 14px 35px rgba(0,0,0,0.7);
+}
+
+/* ----------------- FILL DINÁMICO ----------------- */
+.fill {
+    width: 100%;
+    height: 0%;
+    transition: height 0.7s ease, background 0.7s ease;
+    border-top-left-radius: 15px;
+    border-top-right-radius: 15px;
+}
+
+/* ----------------- LABEL ----------------- */
+.label {
+    position: absolute;
+    top: 12px;
+    width: 100%;
+    text-align: center;
+    font-weight: bold;
+    font-size: 16px;
+    color: #fff;
+}
+
+/* ----------------- PORCENTAJE ----------------- */
+.percentage {
+    position: absolute;
+    bottom: 12px;
+    width: 100%;
+    text-align: center;
+    font-weight: bold;
+    font-size: 16px;
+    color: #fff;
+}
+
+/* ----------------- TOOLTIP ----------------- */
+.tooltip {
+    position: absolute;
+    bottom: 40px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(0,0,0,0.8);
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 13px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s;
+    white-space: nowrap;
+    z-index: 10;
+}
+
+.plant:hover .tooltip {
+    opacity: 1;
+}
+
+/* ----------------- RESPONSIVE ----------------- */
+@media(max-width: 800px){
+    .plant { width: 130px; height: 200px; }
+}
+
+@media(max-width: 500px){
+    main { padding: 20px 10px; }
+    .plant { width: 110px; height: 170px; }
+    header h1 { font-size: 1.5rem; }
+}
+</style>
+</head>
+<body>
+
+<header>
+    <h1>Dashboard de Plantas</h1>
+</header>
+
+<main>
+    <div id="plants-container"></div>
+</main>
+
+<script>
+const socket = io();
+const container = document.getElementById("plants-container");
+const plants = {};
+
+// Colores según humedad
+function getFillColor(humidity) {
+    if(humidity <= 20) return "#ff4d4d";       // rojo = muy seco
+    if(humidity <= 60) return "#4caf50";       // verde = óptimo
+    return "#2196f3";                          // azul = demasiado húmedo
+}
+
+// Alertas visuales en el borde y sombra
+function getAlertStyle(humidity) {
+    if(humidity <= 20) return {border: "2px solid #ff4d4d", shadow: "0 0 18px #ff4d4d"};
+    if(humidity > 60) return {border: "2px solid #2196f3", shadow: "0 0 18px #2196f3"};
+    return {border: "1px solid rgba(255,255,255,0.2)", shadow: "0 8px 25px rgba(0,0,0,0.5)"};
+}
+
+socket.on("update_device", data => {
+    const id = data.plant;
+    const humidity = data.humidity || 0;
+    const raw = data.raw || 0;
+
+    if (!plants[id]) {
+        const div = document.createElement("div");
+        div.classList.add("plant");
+
+        const fill = document.createElement("div");
+        fill.classList.add("fill");
+        div.appendChild(fill);
+
+        const label = document.createElement("div");
+        label.classList.add("label");
+        label.innerText = id;
+        div.appendChild(label);
+
+        const percent = document.createElement("div");
+        percent.classList.add("percentage");
+        percent.innerText = humidity + "%";
+        div.appendChild(percent);
+
+        const tooltip = document.createElement("div");
+        tooltip.classList.add("tooltip");
+        tooltip.innerText = `Raw: ${raw}`;
+        div.appendChild(tooltip);
+
+        div.addEventListener("click", () => {
+            window.location.href = `/historico/${id}/view`;
+        });
+
+        container.appendChild(div);
+        plants[id] = {div, fill, percent, tooltip};
+    }
+
+    // Actualizar altura, color y alertas
+    plants[id].fill.style.height = humidity + "%";
+    plants[id].fill.style.background = getFillColor(humidity);
+
+    const alert = getAlertStyle(humidity);
+    plants[id].div.style.border = alert.border;
+    plants[id].div.style.boxShadow = alert.shadow;
+
+    plants[id].percent.innerText = humidity + "%";
+});
+</script>
+
+</body>
+</html>

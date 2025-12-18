@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Histórico Planta {{ device_id }}</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+body { font-family: sans-serif; background: #1a1a1a; color: #fff; padding: 30px; }
+h1 { color: #00cfff; margin-bottom: 20px; }
+canvas { background: rgba(255,255,255,0.05); border-radius: 12px; }
+button { margin-bottom: 20px; padding: 8px 12px; border-radius: 6px; border: none; background: #00cfff; color: #000; cursor: pointer; }
+</style>
+</head>
+<body>
+
+<button onclick="window.location.href='/'">Volver al Dashboard</button>
+<h1>Histórico de Humedad - {{ device_id }}</h1>
+<canvas id="chart" width="800" height="400"></canvas>
+
+<script>
+const deviceId = "{{ device_id }}";
+const ctx = document.getElementById('chart').getContext('2d');
+let chart;
+
+async function fetchData() {
+    const res = await fetch(`/historico/${deviceId}`);
+    const data = await res.json();
+    console.log(data);
+    const labels = data.map(d => new Date(d.time).toLocaleTimeString());
+    const values = data.map(d => d.humidity);
+
+    if(chart) chart.destroy();  // reinicia si ya existe
+    chart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'Humedad (%)',
+                data: values,
+                borderColor: '#4caf50',
+                backgroundColor: 'rgba(76, 175, 80, 0.2)',
+                fill: true,
+                tension: 0.3
+            }]
+        },
+        options: {
+            scales: {
+                y: { beginAtZero: true, max: 100, ticks: { color: '#fff' } },
+                x: { ticks: { color: '#fff' } }
+            },
+            plugins: {
+                legend: { labels: { color: '#fff' } }
+            }
+        }
+    });
+}
+
+fetchData();
+</script>
+
+</body>
+</html>
